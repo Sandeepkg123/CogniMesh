@@ -20,7 +20,7 @@ const MODELS = {
 const MODEL_OPTIONS = {
     router: { temperature: 0 },
     intent: { temperature: 0 },
-    coding: { temperature: 0, maxTokens: 2500 }
+    coding: { temperature: 0, maxTokens: 32768 }
 }
 
 const clients = new Map()
