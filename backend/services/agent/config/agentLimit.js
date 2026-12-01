@@ -4,13 +4,19 @@ const Limits = {
     chat: 20,
     coding: 5,
     pdf: 5,
+    pdfRag: 5,
     ppt: 5,
     image: 5,
     search: 5
 }
 
+const Labels = {
+    pdfRag: "PDF chat"
+}
+
 export const checkAgentLimit = async (userId, agent) => {
     const max = Limits[agent] || Limits["chat"]
+    const label = Labels[agent] || agent
     const key = `rate:${userId}:${agent}`
     const count = await redis.incr(key)
     if (count == 1) {
@@ -24,7 +30,7 @@ export const checkAgentLimit = async (userId, agent) => {
         const seconds = (ttl % 60)
         const time = minutes > 0 ? ` ${minutes}m : ${seconds}s` : `${seconds}s`
 
-        const error = new Error(`Rate limit exceeded for ${agent}.`);
+        const error = new Error(`Rate limit exceeded for ${label}.`);
         error.status = 429
         error.data = {
             success: false,
@@ -32,7 +38,7 @@ export const checkAgentLimit = async (userId, agent) => {
             limit: max,
             remainingTime: ttl,
             retryAfter: time,
-            message: `You have reached the ${agent} limit (${max} requests/minute). Try again in ${time}.`
+            message: `You have reached the ${label} limit (${max} requests/minute). Try again in ${time}.`
         }
 
         throw error

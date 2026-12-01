@@ -1,6 +1,27 @@
 import mongoose from "mongoose"
 import Conversation from "../models/coversation.model.js"
 import Message from "../models/message.model.js"
+import { internalHeaders } from "../../../shared/internalAuth.js"
+
+const cleanupRagConversation = async (conversationId, userId) => {
+  const service = (process.env.AGENT_SERVICE || "http://localhost:8003").replace(/\/+$/, "")
+
+  try {
+    const response = await fetch(`${service}/internal/rag/${conversationId}`, {
+      method: "DELETE",
+      headers: internalHeaders({ "x-user-id": userId }),
+      signal: AbortSignal.timeout(5000)
+    })
+
+    if (!response.ok) {
+      const body = await response.text().catch(() => "")
+      console.error("rag cleanup failed", response.status, body)
+    }
+  } catch (error) {
+    // The agent's TTL sweep is the backup if this best-effort call fails.
+    console.error("rag cleanup request failed", error.message)
+  }
+}
 
 export const createConversation = async (req, res) => {
   try {
@@ -156,6 +177,8 @@ export const deleteConversation = async (req, res) => {
       _id: id,
       userId: req.userId
     })
+
+    await cleanupRagConversation(id, req.userId)
 
     return res.status(200).json({ success: true })
   } catch (error) {

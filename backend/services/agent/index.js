@@ -2,6 +2,7 @@ import "dotenv/config"
 import express from "express"
 import connectDb from "./config/db.js"
 import router from "./routes/agent.route.js"
+import { startRagCleanup } from "./config/ragStore.js"
 
 const port = process.env.PORT
 
@@ -39,4 +40,5 @@ app.use((err, req, res, next) => {
 app.listen(port, () => {
     console.log(`agent started at ${port}`)
     connectDb()
+    startRagCleanup()
 })

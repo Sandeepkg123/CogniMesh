@@ -2,10 +2,14 @@ import axios from "axios"
 import fs from "node:fs/promises"
 import mongoose from "mongoose"
 import { graph } from "../graph/graph.js"
-import { addMessage } from "../config/memory.js"
+import { addMessage, clearMemory } from "../config/memory.js"
 import { internalHeaders } from "../../../shared/internalAuth.js"
 import { hasValidFileSignature } from "../utils/fileSignature.js"
 import { checkCredits } from "../utils/deductCredits.js"
+import {
+    deleteRagConversation,
+    getRagConversation
+} from "../config/ragStore.js"
 
 const ALLOWED_AGENTS = new Set([
     "auto",
@@ -18,8 +22,6 @@ const ALLOWED_AGENTS = new Set([
     "pdfRag",
     "imageAnalyzer"
 ])
-
-const FILE_AGENTS = new Set(["pdfRag", "imageAnalyzer"])
 
 const verifyConversation = async (userId, conversationId) => {
     await axios.get(
@@ -61,7 +63,7 @@ export const agent = async (req, res, next) => {
             return res.status(400).json({ message: "invalid prompt" })
         }
 
-        const promptText = (prompt || "").trim()
+        let promptText = (prompt || "").trim()
 
         if (promptText.length > 20000) {
             return res.status(400).json({ message: "prompt is too long" })
@@ -71,7 +73,11 @@ export const agent = async (req, res, next) => {
             return res.status(400).json({ message: "prompt or file is required" })
         }
 
-        if (FILE_AGENTS.has(selectedAgent) && !file) {
+        if (!promptText && file?.mimetype === "application/pdf") {
+            promptText = "Summarize this document"
+        }
+
+        if (selectedAgent === "imageAnalyzer" && !file) {
             return res.status(400).json({ message: "file is required for this agent" })
         }
 
@@ -91,9 +97,17 @@ export const agent = async (req, res, next) => {
             }
         }
 
-        await checkCredits(userId, selectedAgent === "auto" ? "chat" : selectedAgent)
-
         await verifyConversation(userId, conversationId)
+
+        if (selectedAgent === "pdfRag" && !file) {
+            const rag = await getRagConversation(conversationId).catch(() => null)
+
+            if (!rag?.collectionName || String(rag.userId) !== String(userId)) {
+                return res.status(400).json({ message: "file is required for this agent" })
+            }
+        }
+
+        await checkCredits(userId, selectedAgent === "auto" ? "chat" : selectedAgent)
 
         await saveMessage(userId, {
             conversationId,
@@ -125,6 +139,11 @@ export const agent = async (req, res, next) => {
             ? result.artifacts
             : undefined
 
+        const errorMessage =
+            typeof result?.errorMessage === "string" && result.errorMessage
+                ? result.errorMessage
+                : answer
+
         if (!failed) {
             await addMessage(userId, conversationId, "user", promptText).catch((error) => {
                 console.error("failed to update chat memory", error.message)
@@ -148,7 +167,9 @@ export const agent = async (req, res, next) => {
             answer,
             images,
             artifacts,
-            failed
+            failed,
+            message: failed ? errorMessage : answer,
+            errorMessage: failed ? errorMessage : undefined
         })
     } catch (error) {
         if (error.response?.status === 404) {
@@ -160,5 +181,36 @@ export const agent = async (req, res, next) => {
         if (req.file?.path) {
             await fs.rm(req.file.path, { force: true }).catch(() => {})
         }
+    }
+}
+
+export const deleteRagConversationData = async (req, res) => {
+    try {
+        const { conversationId } = req.params
+
+        if (!mongoose.isValidObjectId(conversationId)) {
+            return res.status(400).json({ message: "invalid conversation id" })
+        }
+
+        const meta = await getRagConversation(conversationId).catch((error) => {
+            console.error("rag metadata lookup failed during internal delete", error.message)
+            return null
+        })
+
+        if (meta && String(meta.userId) !== String(req.userId)) {
+            return res.status(403).json({ message: "forbidden" })
+        }
+
+        // Prefix-based deletion works even when Redis metadata was already lost.
+        await deleteRagConversation(conversationId)
+
+        await clearMemory(req.userId, conversationId).catch((error) => {
+            console.error("failed to clear cached chat memory", error.message)
+        })
+
+        return res.status(200).json({ success: true })
+    } catch (error) {
+        console.error("delete rag conversation error", error)
+        return res.status(500).json({ message: "failed to delete rag conversation" })
     }
 }

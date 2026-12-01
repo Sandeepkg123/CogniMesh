@@ -55,3 +55,7 @@ export const addMessage = async (userId, conversationId, role, content) => {
 
     await redis.set(key, JSON.stringify(messages), "EX", 24 * 60 * 60)
 }
+
+export const clearMemory = async (userId, conversationId) => {
+    await redis.del(memoryKey(userId, conversationId))
+}

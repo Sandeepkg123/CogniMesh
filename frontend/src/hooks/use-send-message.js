@@ -130,8 +130,8 @@ export function useSendMessage() {
         if (data?.failed) {
           const message =
             typeof data?.answer === "string" && data.answer
-              ? data.answer
-              : data?.message || "The agent failed. Please try again."
+              ? data.errorMessage || data.message || data.answer
+              : data?.errorMessage || data?.message || "The agent failed. Please try again."
           toast.error(message)
           return null
         }

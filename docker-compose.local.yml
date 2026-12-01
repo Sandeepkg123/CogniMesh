@@ -55,6 +55,7 @@ services:
     env_file: ./backend/services/chat/.env
     environment:
       PORT: 8002
+      AGENT_SERVICE: http://agent:8003
 
   agent:
     build:
