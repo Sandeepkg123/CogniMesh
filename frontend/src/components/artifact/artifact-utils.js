@@ -37,18 +37,32 @@ export function getFileLanguage(fileName = "") {
  * script.js. Generated index.html files are often full documents, so inject
  * the companion files instead of wrapping them in a second html element.
  */
+function stripCompanionReferences(document) {
+  return document
+    .replace(
+      /<link\b[^>]*\bhref\s*=\s*["'](?:\.\/)?style\.css(?:\?[^"']*)?["'][^>]*>/gi,
+      ""
+    )
+    .replace(
+      /<script\b[^>]*\bsrc\s*=\s*["'](?:\.\/)?script\.js(?:\?[^"']*)?["'][^>]*>\s*<\/script>/gi,
+      ""
+    )
+}
+
 export function buildPreviewDocument(files = []) {
   const html = findFile(files, "index.html")
   if (!html) return ""
 
   const css = findFile(files, "style.css")
   const js = findFile(files, "script.js")
-  const styleTag = css?.content ? `<style>${css.content}</style>` : ""
+  const styleTag = css?.content
+    ? `<style>${css.content.replace(/<\/style/gi, "<\\/style")}</style>`
+    : ""
   const scriptTag = js?.content
     ? `<script>${js.content.replace(/<\/script/gi, "<\\/script")}</script>`
     : ""
 
-  let document = html.content || ""
+  let document = stripCompanionReferences(html.content || "")
 
   if (/<html[\s>]/i.test(document)) {
     if (styleTag) {

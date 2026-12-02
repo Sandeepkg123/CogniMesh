@@ -1,6 +1,7 @@
 import { checkAgentLimit } from "../config/agentLimit.js"
 import { getModel } from "../config/llmModels.js"
 import { checkCredits, deductCredits } from "../utils/deductCredits.js"
+import { contentToString, generateValidProject } from "../utils/generateProject.js"
 
 const CODE_INTENTS = [
     "CODE_GENERATION",
@@ -12,51 +13,12 @@ const CODE_INTENTS = [
     "DOCUMENTATION"
 ]
 
-function contentToString(content) {
-    if (typeof content === "string") return content
-
-    if (Array.isArray(content)) {
-        return content.map((part) => {
-            if (typeof part === "string") return part
-            if (typeof part?.text === "string") return part.text
-            if (typeof part?.content === "string") return part.content
-            return ""
-        }).join("")
-    }
-
-    return String(content ?? "")
-}
-
 function normalizeIntent(content) {
     const text = contentToString(content).toUpperCase()
 
     return CODE_INTENTS.find((intent) => {
         return new RegExp(`\\b${intent}\\b`).test(text)
     }) || "CODE_EXPLANATION"
-}
-
-function parseGeneratedProject(content) {
-    const raw = contentToString(content).trim()
-
-    const withoutFences = raw
-        .replace(/^```(?:json)?\s*/i, "")
-        .replace(/\s*```$/i, "")
-        .trim()
-
-    const start = withoutFences.indexOf("{")
-    const end = withoutFences.lastIndexOf("}")
-
-    const jsonText = start >= 0 && end > start
-        ? withoutFences.slice(start, end + 1)
-        : withoutFences
-
-    const data = JSON.parse(jsonText)
-
-    if (!Array.isArray(data?.files) || data.files.length === 0) {
-        throw new Error("Coding model returned no files array")
-    }
-
-    return data
 }
 
 function getErrorMessage(error, fallback) {
@@ -105,7 +67,7 @@ Default stack:
 - CSS
 - JavaScript
 
-Use React / Next.js / Vue ONLY if explicitly requested.
+Use plain HTML, CSS, and JavaScript by default. If a framework is explicitly requested, load it from a CDN and still return exactly the three files below.
 
 Rules:
 
@@ -121,9 +83,9 @@ Rules:
 IMAGES
 =========================
 
-Always use real Unsplash images.
-
-Never use placeholders.
+Use CSS gradients, inline SVG, or data URIs for decorative visuals.
+Do not depend on external image hosts.
+If an image is essential, use a complete URL and close every CSS value.
 
 Return ONLY valid JSON.
 
@@ -155,18 +117,17 @@ Rules:
 - No extra text
 - No \`\`\`
 - Never mention intent
-- Keep generated files concise and compact; minified HTML/CSS/JS; no comments; no unused sections; no duplicate CSS
+- Keep generated files concise but readable; no comments; no unused sections; no duplicate CSS
 - Return exactly index.html, style.css, and script.js
+- Every CSS rule, quote, url(), bracket, HTML tag, and JavaScript statement must be complete
+- Do not stop until all three files are complete
 - JSON string escaping must be valid; escape quotes, backslashes, and newlines inside string values
 
 User Request:
 ${state.prompt}
 `
 
-            const res = await llm.invoke(prompt)
-            console.log(res)
-
-            const data = parseGeneratedProject(res.content)
+            const data = await generateValidProject(llm, prompt)
 
             await deductCredits(state.userId, "coding")
 
@@ -226,9 +187,9 @@ ${state.prompt}
             artifacts: []
         }
     } catch (error) {
-        console.error("coding agent error", error)
-
         const message = getErrorMessage(error, "failed to generate code")
+
+        console.error("coding agent error", { message })
 
         return {
             ...state,

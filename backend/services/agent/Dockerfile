@@ -7,7 +7,8 @@ COPY package*.json ./
 RUN npm ci
 
 COPY ./services/agent/package*.json ./services/agent/
-RUN cd services/agent && npm ci
+RUN cd services/agent && npm ci --include=optional \
+    && node -e "require('@napi-rs/canvas')"
 
 COPY services/agent ./services/agent
 COPY shared ./shared
