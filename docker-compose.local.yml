@@ -44,6 +44,10 @@ services:
     environment:
       PORT: 8001
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      FIREBASE_SERVICE_ACCOUNT_FILE: /run/secrets/firebase_service_account
+    secrets:
+      - source: firebase_service_account
+        target: firebase_service_account
     depends_on:
       redis:
         condition: service_healthy
@@ -89,11 +93,19 @@ services:
       args:
         VITE_FIREBASE_API_KEY: ${VITE_FIREBASE_API_KEY}
         VITE_RAZORPAY_KEY_ID: ${VITE_RAZORPAY_KEY_ID}
+        VITE_PREVIEW_ORIGIN: ${VITE_PREVIEW_ORIGIN:-http://127.0.0.1:8081}
     ports:
       - "8080:80"
+      - "8081:80"
     depends_on:
       gateway:
         condition: service_healthy
+
+secrets:
+  # Keep this credential outside the repository. The file is mounted only into
+  # the auth service and is never copied into a Docker build context or image.
+  firebase_service_account:
+    file: "${FIREBASE_SERVICE_ACCOUNT_FILE:-C:/Users/SANDEEP K G/cognimesh-secrets/firebase-service-account.json}"
 
 volumes:
   redis-data:

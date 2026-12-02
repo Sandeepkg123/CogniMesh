@@ -23,8 +23,10 @@ import FileTabs from "./FileTabs"
 import PreviewFrame from "./PreviewFrame"
 import {
   buildPreviewDocument,
+  buildPreviewUrl,
   canPreviewArtifact,
   getArtifactFiles,
+  getPreviewOrigin,
 } from "./artifact-utils"
 
 const CodeView = lazy(() => import("./CodeView"))
@@ -72,6 +74,10 @@ export default function ArtifactPanel({
     () => (canPreview ? buildPreviewDocument(files) : ""),
     [canPreview, files]
   )
+  const previewUrl = useMemo(
+    () => buildPreviewUrl(getPreviewOrigin(), previewDoc),
+    [previewDoc]
+  )
 
   useEffect(() => {
     return () => clearTimeout(timerRef.current)
@@ -99,12 +105,12 @@ export default function ArtifactPanel({
   }
 
   const openPreview = () => {
-    if (!previewDoc) return
+    if (!previewUrl) {
+      toast.error("Secure preview origin is not configured.")
+      return
+    }
 
-    const blob = new Blob([previewDoc], { type: "text/html" })
-    const url = URL.createObjectURL(blob)
-    window.open(url, "_blank", "noopener,noreferrer")
-    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    window.open(previewUrl, "_blank", "noopener,noreferrer")
   }
 
   const CloseIcon = mobile ? X : PanelRightClose

@@ -91,6 +91,7 @@ jobs:
           build-args: |
             VITE_FIREBASE_API_KEY=${{ secrets.VITE_FIREBASE_API_KEY }}
             VITE_RAZORPAY_KEY_ID=${{ secrets.VITE_RAZORPAY_KEY_ID }}
+            VITE_PREVIEW_ORIGIN=${{ vars.VITE_PREVIEW_ORIGIN }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

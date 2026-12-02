@@ -84,3 +84,44 @@ export function buildPreviewDocument(files = []) {
 </body>
 </html>`
 }
+
+const MAX_PREVIEW_URL_LENGTH = 1_500_000
+
+export function getPreviewOrigin() {
+  const configured = String(import.meta.env.VITE_PREVIEW_ORIGIN || "").trim()
+  if (!configured) return ""
+
+  try {
+    const url = new URL(configured)
+    if (url.protocol !== "http:" && url.protocol !== "https:") return ""
+    return url.origin
+  } catch {
+    return ""
+  }
+}
+
+function encodePreviewDocument(document) {
+  const bytes = new TextEncoder().encode(document)
+  let binary = ""
+
+  // Keep the argument count below the engine limit for String.fromCharCode.
+  for (let index = 0; index < bytes.length; index += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000))
+  }
+
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/g, "")
+}
+
+export function buildPreviewUrl(origin, document) {
+  if (!origin || !document) return ""
+
+  try {
+    const url = `${origin.replace(/\/+$/g, "")}/preview.html#${encodePreviewDocument(document)}`
+    return url.length <= MAX_PREVIEW_URL_LENGTH ? url : ""
+  } catch {
+    return ""
+  }
+}

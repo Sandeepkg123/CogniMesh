@@ -5,6 +5,8 @@
 **/*firebase-adminsdk*.json
 services/auth/*firebase-adminsdk*.json
 services/auth/multiagent-*.json
+**/firebase-service-account.json
+**/cognimesh-secrets
 **/serviceAccountKey.json
 **/*.pem
 **/logs
