@@ -3,6 +3,7 @@ import { getModel } from "../config/llmModels.js"
 import { getMemory } from "../config/memory.js"
 import { checkCredits, deductCredits } from "../utils/deductCredits.js"
 import { checkAgentLimit } from "../config/agentLimit.js"
+import { fetchChatImages, shouldFetchChatImagesForState } from "../utils/chatImages.js"
 
 export const chatAgent = async (state) => {
 
@@ -14,6 +15,24 @@ export const chatAgent = async (state) => {
 
         await checkAgentLimit(state.userId,"chat")
         await checkCredits(state.userId,"chat")
+
+    const imageIntent = shouldFetchChatImagesForState(state)
+    const imageStartedAt = Date.now()
+    let imageFetchMs = 0
+    const imagesPromise = imageIntent
+        ? fetchChatImages(state.prompt)
+            .then((images) => {
+                imageFetchMs = Date.now() - imageStartedAt
+                return images
+            })
+            .catch(() => {
+                imageFetchMs = Date.now() - imageStartedAt
+                return []
+            })
+        : null
+    const hasAttachedImages = imageIntent || (
+        Array.isArray(state.images) && state.images.length > 0
+    )
 
          const llm = await getModel("chat")
 
@@ -44,6 +63,7 @@ Answer the user using only the above search results.
 
 - For simple questions, greetings, and short queries, respond naturally in plain text.
 - For technical, educational, coding, or detailed topics, use clean Markdown.
+${hasAttachedImages ? "- The app may display relevant web images with your answer. Do not claim you cannot display images." : ""}
 
 
  Formatting:
@@ -77,12 +97,18 @@ Answer the user using only the above search results.
 
 
     const response = await llm.invoke(messages)
-      await deductCredits(state.userId,"chat")
-   
+    const images = imagesPromise ? await imagesPromise : null
+
+    await deductCredits(state.userId,"chat")
+
+    if (imageIntent) {
+        console.log(`[chat] images=${images.length} imageFetchMs=${imageFetchMs}`)
+    }
+
     return {
         ...state,
         aiResponse: response.content,
-        
+        ...(images ? { images } : {})
     }
     } catch (error) {
         console.log(error)
