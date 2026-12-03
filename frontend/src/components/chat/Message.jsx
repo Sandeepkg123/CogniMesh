@@ -6,6 +6,7 @@ import BrandMark from "../layout/BrandMark"
 import Lightbox from "./Lightbox"
 import Markdown from "./Markdown"
 import MessageActions from "./MessageActions"
+import MessageImage from "./MessageImage"
 
 function AgentTag({ agentId, requestedAgent }) {
   const agent = getAgent(agentId)
@@ -61,20 +62,12 @@ export default function Message({
           {images.length > 0 && (
             <div className={cn("mb-3 flex flex-wrap gap-2.5", isUser && "justify-end")}>
               {images.map((src, imageIndex) => (
-                <button
+                <MessageImage
                   key={`${src}-${imageIndex}`}
-                  type="button"
-                  aria-label={`Open image ${imageIndex + 1}`}
-                  onClick={() => setLightbox(src)}
-                  className="overflow-hidden rounded-lg border border-border outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring/50"
-                >
-                  <img
-                    src={src}
-                    alt={`Generated image ${imageIndex + 1}`}
-                    loading="lazy"
-                    className="h-28 w-40 object-cover"
-                  />
-                </button>
+                  src={src}
+                  index={imageIndex}
+                  onOpen={setLightbox}
+                />
               ))}
             </div>
           )}

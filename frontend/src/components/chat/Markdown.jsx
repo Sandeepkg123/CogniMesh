@@ -73,6 +73,8 @@ const COMPONENTS = {
         src={src}
         alt={alt || ""}
         loading="lazy"
+        decoding="async"
+        referrerPolicy="no-referrer"
         className="my-3 max-h-80 rounded-lg border border-border object-contain"
       />
     ) : null,

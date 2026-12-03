@@ -24,6 +24,8 @@ export default function Lightbox({ src, onClose }) {
           <img
             src={src}
             alt="Image preview"
+            decoding="async"
+            referrerPolicy="no-referrer"
             className="max-h-[85vh] w-auto rounded-xl border border-border object-contain"
           />
         )}
