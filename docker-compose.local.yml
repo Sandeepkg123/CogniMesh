@@ -43,6 +43,9 @@ services:
     env_file: ./backend/services/auth/.env
     environment:
       PORT: 8001
+      # Local stack is plain http; production images default to NODE_ENV=production
+      # so the session cookie is marked Secure.
+      NODE_ENV: development
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
       FIREBASE_SERVICE_ACCOUNT_FILE: /run/secrets/firebase_service_account
     secrets:

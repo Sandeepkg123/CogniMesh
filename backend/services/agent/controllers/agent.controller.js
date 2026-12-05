@@ -6,6 +6,7 @@ import { addMessage, clearMemory } from "../config/memory.js"
 import { internalHeaders } from "../../../shared/internalAuth.js"
 import { hasValidFileSignature } from "../utils/fileSignature.js"
 import { checkCredits } from "../utils/deductCredits.js"
+import { checkAgentLimit } from "../config/agentLimit.js"
 import {
     deleteRagConversation,
     getRagConversation
@@ -106,6 +107,9 @@ export const agent = async (req, res, next) => {
                 return res.status(400).json({ message: "file is required for this agent" })
             }
         }
+
+        // Overall per-user cap, checked before the router makes its LLM call.
+        await checkAgentLimit(userId, "request")
 
         await checkCredits(userId, selectedAgent === "auto" ? "chat" : selectedAgent)
 

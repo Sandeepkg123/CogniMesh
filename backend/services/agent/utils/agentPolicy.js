@@ -9,13 +9,16 @@ export const RATE_LIMITS = Object.freeze({
     ppt: 5,
     vision: 5,
     imageAnalyzer: 5,
-    search: 5
+    search: 5,
+    // All agent requests combined, checked before routing.
+    request: 30
 })
 
 const RATE_LIMIT_LABELS = Object.freeze({
     pdfRag: "PDF chat",
     vision: "image generation",
-    imageAnalyzer: "image analysis"
+    imageAnalyzer: "image analysis",
+    request: "requests"
 })
 
 export const rateLimitFor = (agent) => RATE_LIMITS[agent] || RATE_LIMITS.chat

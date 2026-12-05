@@ -16,4 +16,10 @@ WORKDIR /app/services/billing
 
 EXPOSE 8004
 
-CMD [ "npm","start" ]
+ENV NODE_ENV=production
+
+# Run as the unprivileged user from the base image, and run node directly so
+# it receives SIGTERM instead of npm.
+USER node
+
+CMD ["node", "index.js"]

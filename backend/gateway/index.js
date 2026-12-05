@@ -6,6 +6,7 @@ import { getCurrentUser } from "./controllers/user.controller.js"
 import protect from "./middleware/auth.middleware.js"
 import { proxyWithHeader } from "./utils/proxyWithHeader.js"
 import morgan from "morgan"
+import { byIp, byUser, rateLimit } from "./middleware/rateLimit.js"
 
 const port = process.env.PORT
 
@@ -63,6 +64,12 @@ const blockInternalPaths = (req, res, next) => {
 
     next()
 }
+
+const loginLimit = rateLimit({ name: "login", max: 10, keyFn: byIp })
+const createConversationLimit = rateLimit({ name: "create-conversation", max: 20, keyFn: byUser })
+
+app.post("/api/auth/login", loginLimit)
+app.post("/api/chat/create-conversation", protect, createConversationLimit)
 
 app.use(
     "/api/auth",

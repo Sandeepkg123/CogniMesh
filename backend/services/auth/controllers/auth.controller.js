@@ -54,7 +54,7 @@ export const login = async (req, res) => {
             return res.status(400).json({ message: "token is required" })
         }
 
-        const decoded = await getAuth(app).verifyIdToken(token)
+        const decoded = await getAuth(app).verifyIdToken(token, true)
 
         let user = await User.findOne({ firebaseUid: decoded.uid })
 
