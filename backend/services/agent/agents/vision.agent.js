@@ -5,10 +5,11 @@ import { getFromBlob } from "../utils/getFromBlob.js"
 import { checkCredits, deductCredits } from "../utils/deductCredits.js"
 import { checkAgentLimit } from "../config/agentLimit.js"
 export const visionAgent=async (state) => {
+    // Rate-limit and credit failures must propagate so the API can return 429/402.
+    await checkAgentLimit(state.userId,"vision")
+    await checkCredits(state.userId,"vision")
 
     try {
-        await checkAgentLimit(state.userId,"image")
-        await checkCredits(state.userId,"vision")
          const llm=await getModel("image")
     const res=await llm.invoke(`
         You are an elite AI image prompt engineer.

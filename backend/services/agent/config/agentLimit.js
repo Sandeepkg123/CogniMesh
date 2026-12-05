@@ -1,23 +1,10 @@
 import redis from "../../../shared/redis/redis.js"
-
-const Limits = {
-    chat: 20,
-    coding: 5,
-    pdf: 5,
-    pdfRag: 5,
-    ppt: 5,
-    image: 5,
-    search: 5
-}
-
-const Labels = {
-    pdfRag: "PDF chat"
-}
+import { rateLimitFor, rateLimitKey, rateLimitLabel } from "../utils/agentPolicy.js"
 
 export const checkAgentLimit = async (userId, agent) => {
-    const max = Limits[agent] || Limits["chat"]
-    const label = Labels[agent] || agent
-    const key = `rate:${userId}:${agent}`
+    const max = rateLimitFor(agent)
+    const label = rateLimitLabel(agent)
+    const key = rateLimitKey(userId, agent)
     const count = await redis.incr(key)
     if (count == 1) {
         await redis.expire(key, 60)

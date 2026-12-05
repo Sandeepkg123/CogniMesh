@@ -217,7 +217,7 @@ export const updateUserPayment = async (req, res) => {
                     totalCredits: planDefinition.credits
                 }
             },
-            { new: true }
+            { returnDocument: "after" }
         )
 
         if (!user) {
@@ -300,7 +300,7 @@ export const deductCredits = async (req, res) => {
             {
                 $inc: { credits: -requiredCredits }
             },
-            { new: true }
+            { returnDocument: "after" }
         )
 
         if (!user) {

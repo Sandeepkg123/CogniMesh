@@ -5,9 +5,11 @@ import { uploadToBlob } from "../utils/uploadToBlob.js"
 import { checkCredits, deductCredits } from "../utils/deductCredits.js"
 import { checkAgentLimit } from "../config/agentLimit.js"
 export const pptAgent=async (state) => {
+    // Rate-limit and credit failures must propagate so the API can return 429/402.
+    await checkAgentLimit(state.userId,"ppt")
+    await checkCredits(state.userId,"ppt")
+
     try {
-        await checkAgentLimit(state.userId,"ppt")
-        await checkCredits(state.userId,"ppt")
         const llm=await getModel("ppt")
         const prompt=`You are a professional presentation designer.
 

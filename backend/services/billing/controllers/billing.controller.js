@@ -145,7 +145,7 @@ export const verifyPayment = async (req, res) => {
                         paymentId: razorpay_payment_id
                     }
                 },
-                { new: true }
+                { returnDocument: "after" }
             )
         } catch (error) {
             if (error.code === 11000) {

@@ -4,10 +4,11 @@ import { checkCredits, deductCredits } from "../utils/deductCredits.js"
 import { resolveSearchImages } from "../utils/resolveSearchImages.js"
 
 export const searchAgent = async (state) => {
-    try {
-        await checkAgentLimit(state.userId, "search")
-        await checkCredits(state.userId, "search")
+    // Rate-limit and credit failures must propagate so the API can return 429/402.
+    await checkAgentLimit(state.userId, "search")
+    await checkCredits(state.userId, "search")
 
+    try {
         const results = await searchTool.invoke({
             query: state.prompt
         })

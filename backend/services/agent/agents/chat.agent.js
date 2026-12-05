@@ -3,18 +3,26 @@ import { getModel } from "../config/llmModels.js"
 import { getMemory } from "../config/memory.js"
 import { checkCredits, deductCredits } from "../utils/deductCredits.js"
 import { checkAgentLimit } from "../config/agentLimit.js"
+import { shouldBillChat } from "../utils/agentPolicy.js"
 import { fetchChatImages, shouldFetchChatImagesForState } from "../utils/chatImages.js"
 
 export const chatAgent = async (state) => {
 
    
 
-    try {
+    // A failed upstream node (search) already holds the error response.
+    if (state.failed) return state
 
-        if (state.failed) return state
+    // After a search, the search agent already limited and charged this request.
+    const billChat = shouldBillChat(state)
 
+    // Rate-limit and credit failures must propagate so the API can return 429/402.
+    if (billChat) {
         await checkAgentLimit(state.userId,"chat")
         await checkCredits(state.userId,"chat")
+    }
+
+    try {
 
     const imageIntent = shouldFetchChatImagesForState(state)
     const imageStartedAt = Date.now()
@@ -99,7 +107,9 @@ ${hasAttachedImages ? "- The app may display relevant web images with your answe
     const response = await llm.invoke(messages)
     const images = imagesPromise ? await imagesPromise : null
 
-    await deductCredits(state.userId,"chat")
+    if (billChat) {
+        await deductCredits(state.userId,"chat")
+    }
 
     if (imageIntent) {
         console.log(`[chat] images=${images.length} imageFetchMs=${imageFetchMs}`)

@@ -64,7 +64,7 @@ export const updateConversation = async (req, res) => {
     const conversation = await Conversation.findOneAndUpdate(
       { _id: id, userId: req.userId },
       { title },
-      { new: true }
+      { returnDocument: "after" }
     )
 
     if (!conversation) {

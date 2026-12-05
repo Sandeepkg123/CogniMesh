@@ -5,7 +5,7 @@ import fs from "fs/promises"
 import { checkCredits, deductCredits } from "../utils/deductCredits.js"
 import { checkAgentLimit } from "../config/agentLimit.js"
 export const imageAnalyzer =async (state) => {
-     await checkAgentLimit(state.userId,"image")
+     await checkAgentLimit(state.userId,"imageAnalyzer")
      await checkCredits(state.userId,"imageAnalyzer")
     try {
         const llm = await getModel("imageAnalyzer")

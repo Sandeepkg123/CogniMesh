@@ -10,5 +10,9 @@ export const agentState=Annotation.Root({
     images:Annotation(),
     artifacts:Annotation(),
     userId:Annotation(),
-    file:Annotation()
+    file:Annotation(),
+    // Set by agents when they fail. Must be declared, or LangGraph drops them
+    // and failures are saved and charged as normal answers.
+    failed:Annotation(),
+    errorMessage:Annotation()
 })  

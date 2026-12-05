@@ -5,9 +5,11 @@ import { uploadToBlob } from "../utils/uploadToBlob.js"
 import { checkCredits, deductCredits } from "../utils/deductCredits.js"
 import { checkAgentLimit } from "../config/agentLimit.js"
 export const pdfAgent=async (state) => {
+    // Rate-limit and credit failures must propagate so the API can return 429/402.
+    await checkAgentLimit(state.userId,"pdf")
+    await checkCredits(state.userId,"pdf")
+
     try {
-        const rate=await checkAgentLimit(state.userId,"pdf")
-        await checkCredits(state.userId,"pdf")
         
         
         const llm=await getModel("pdf")
