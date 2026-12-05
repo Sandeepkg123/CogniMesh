@@ -55,17 +55,18 @@ const DEFAULT_MODELS = {
         image: "antigravity/gemini-3.8-flash-high",
         imageAnalyzer: "antigravity/gemini-3.8-flash-high"
     },
-    // Google's moving aliases, so the defaults keep working as models are
-    // retired. Pin exact ids with GEMINI_*_MODEL if you need stable output.
+    // Models that answered on a free-tier key (2026-12). Each entry is a
+    // fallback chain: the next model is tried if one fails or times out.
+    // gemini-flash-latest is left out because it hung for >60s in testing.
     gemini: {
-        chat: "gemini-flash-latest",
-        router: "gemini-flash-lite-latest",
-        intent: "gemini-flash-lite-latest",
-        coding: "gemini-flash-latest",
-        pdf: "gemini-flash-latest",
-        ppt: "gemini-flash-latest",
-        image: "gemini-flash-latest",
-        imageAnalyzer: "gemini-flash-latest"
+        chat: "gemini-3.6-flash,gemini-3.5-flash,gemini-3-flash-preview",
+        router: "gemini-3.5-flash-lite,gemini-flash-lite-latest",
+        intent: "gemini-3.5-flash-lite,gemini-flash-lite-latest",
+        coding: "gemini-3.6-flash,gemini-3.5-flash,gemini-3-flash-preview",
+        pdf: "gemini-3.6-flash,gemini-3.5-flash,gemini-3-flash-preview",
+        ppt: "gemini-3.6-flash,gemini-3.5-flash,gemini-3-flash-preview",
+        image: "gemini-3.6-flash,gemini-3.5-flash,gemini-3-flash-preview",
+        imageAnalyzer: "gemini-3.6-flash,gemini-3.5-flash,gemini-3-flash-preview"
     }
 }
 
@@ -89,16 +90,36 @@ export function providerConfig(name, env = process.env) {
     throw new Error(`unknown LLM provider "${name}"`)
 }
 
-export function modelFor(provider, role, env = process.env) {
+function rawModels(provider, role, env) {
     const key = ROLES.includes(role) ? role : "chat"
     const prefix = ENV_PREFIX[provider]
     const own = clean(env[`${prefix}_${ENV_SUFFIX[key]}_MODEL`])
     if (own) return own
 
     const parent = INHERITS[key]
-    if (parent) return modelFor(provider, parent, env)
+    if (parent) return rawModels(provider, parent, env)
 
     return DEFAULT_MODELS[provider][key] || DEFAULT_MODELS[provider].chat
+}
+
+// A model variable may hold a comma-separated list; the first model is used
+// and the rest are tried in order when it fails.
+export function modelsFor(provider, role, env = process.env) {
+    return [...new Set(rawModels(provider, role, env).split(",").map(clean).filter(Boolean))]
+}
+
+export function modelFor(provider, role, env = process.env) {
+    return modelsFor(provider, role, env)[0]
+}
+
+const DEFAULT_TIMEOUT_MS = 60000
+const CODING_TIMEOUT_MS = 180000
+
+// Per-call timeout, so a hung model fails over instead of blocking the user.
+export function timeoutFor(role, env = process.env) {
+    const configured = Number(env.LLM_TIMEOUT_MS)
+    const base = Number.isFinite(configured) && configured > 0 ? configured : DEFAULT_TIMEOUT_MS
+    return role === "coding" ? Math.max(base, CODING_TIMEOUT_MS) : base
 }
 
 // Returns the ordered provider list: [primary] or [primary, fallback].
