@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "nodemon index.js",
     "start": "node index.js",
-    "test": "node --test"
+    "test": "node --test",
+    "models": "node scripts/list-models.js"
   },
   "keywords": [],
   "author": "",
